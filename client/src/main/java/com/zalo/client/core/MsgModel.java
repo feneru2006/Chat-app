@@ -16,6 +16,7 @@ public final class MsgModel {
     public String type = "TEXT";
     public String content;
     public boolean recalled;
+    public long replyTo;                   // message_id của tin được trả lời (0 = không)
     public long createdAt;                 // Server Unix ms (nguồn chân lý); tin chờ ACK tạm dùng giờ máy
     public JsonObject attachment;          // {attachmentId,fileName,fileSize,mimeType,durationSec,hasThumb}
     public final Map<Integer, String> reactions = new LinkedHashMap<>();
@@ -53,6 +54,7 @@ public final class MsgModel {
         m.senderName = sn == null ? "" : sn;
         m.type = str(o, "msgType");
         m.content = str(o, "content");
+        if (o.has("replyToMsgId") && !o.get("replyToMsgId").isJsonNull()) m.replyTo = o.get("replyToMsgId").getAsLong();
         m.recalled = o.has("recalled") && o.get("recalled").getAsBoolean();
         m.createdAt = o.get("createdAt").getAsLong();
         if (o.has("attachment") && o.get("attachment").isJsonObject()) m.attachment = o.getAsJsonObject("attachment");
@@ -70,6 +72,7 @@ public final class MsgModel {
         if (s.id > 0) id = s.id;
         if (s.createdAt > 0) createdAt = s.createdAt;          // Time: lấy giờ Server
         if (s.attachment != null) attachment = s.attachment;
+        if (s.replyTo > 0) replyTo = s.replyTo;
         recalled = recalled || s.recalled;
         if (!s.reactions.isEmpty()) { reactions.clear(); reactions.putAll(s.reactions); }
         if (s.senderName != null && !s.senderName.isEmpty()) senderName = s.senderName;

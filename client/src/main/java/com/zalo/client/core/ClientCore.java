@@ -46,6 +46,8 @@ public final class ClientCore {
         void onForceLogout(String reason);
         void onOpenConversation(int convId);
         void onSocial(Packet p);                     // SEARCH_RESULT, FRIEND_LIST_RESULT, FRIEND_REQUEST_IN, FRIEND_ACCEPTED
+        /** Có tin mới từ người khác mà người dùng chưa đang xem (khác hội thoại hoặc cửa sổ không focus). */
+        default void onIncoming(ConvModel c, MsgModel m) { }
     }
 
     private static final class Upload {
@@ -243,7 +245,10 @@ public final class ClientCore {
     public void onFocusChanged(boolean focused) {
         windowFocused = focused;
         ConvModel c = convs.get(currentConv);
-        if (focused && c != null) markReadIfVisible(c);
+        if (focused && c != null) {
+            markReadIfVisible(c);
+            ui.onConvListChanged();                              // huy hiệu số tin chưa đọc biến mất khi quay lại cửa sổ
+        }
     }
 
     private boolean visible(ConvModel c) { return currentConv == c.id && windowFocused; }
@@ -297,6 +302,7 @@ public final class ClientCore {
                 m.senderId = peerId;
                 m.senderName = c.peer(myId).displayName;
                 m.content = p.str("content");
+                m.replyTo = p.longVal("replyToMsgId", 0);
                 m.createdAt = p.longVal("createdAt", System.currentTimeMillis());
                 m.viaP2P = true;
                 c.messages.add(m);
@@ -304,7 +310,10 @@ public final class ClientCore {
                 c.changeKind = ConvModel.KIND_APPEND;
                 c.preview = m.preview();
                 c.updatedAt = Math.max(c.updatedAt, m.createdAt);
-                if (!visible(c)) c.unread++;
+                if (!visible(c)) {
+                    c.unread++;
+                    ui.onIncoming(c, m);
+                }
                 ui.onConvChanged(c.id);
                 ui.onConvListChanged();
             }
@@ -333,7 +342,10 @@ public final class ClientCore {
 
     // ===================================================================== gửi tin
     /** Gửi TEXT/Emoji. 1-1: ưu tiên P2P (nếu đã nối) + luôn gửi 1 bản qua Server để lưu History / fallback. */
-    public void sendText(int convId, String text) {
+    public void sendText(int convId, String text) { sendText(convId, text, 0); }
+
+    /** @param replyTo message_id của tin được trả lời (0 = không trả lời ai) */
+    public void sendText(int convId, String text, long replyTo) {
         ConvModel c = convs.get(convId);
         if (c == null || text == null || text.isBlank()) return;
         String cid = UUID.randomUUID().toString();
@@ -343,19 +355,24 @@ public final class ClientCore {
         m.senderId = myId;
         m.senderName = myName;
         m.content = text;
+        m.replyTo = replyTo;
         m.createdAt = System.currentTimeMillis();                // tạm, Server sẽ ghi đè bằng giờ chuẩn khi MSG_ACK
         ConvModel.Member peer = c.isGroup() ? null : c.peer(myId);
         if (peer != null) {
-            m.viaP2P = p2p.send(peer.userId, Packet.of(Protocol.SEND_MSG).put("clientMsgId", cid)
-                    .put("conversationId", convId).put("content", text).put("createdAt", m.createdAt));
+            Packet pp = Packet.of(Protocol.SEND_MSG).put("clientMsgId", cid)
+                    .put("conversationId", convId).put("content", text).put("createdAt", m.createdAt);
+            if (replyTo > 0) pp.put("replyToMsgId", replyTo);
+            m.viaP2P = p2p.send(peer.userId, pp);
         }
         c.messages.add(m);                                       // Optimistic UI: hiện ngay, trạng thái SENDING
         c.addedCount = 1;
         c.changeKind = ConvModel.KIND_APPEND;
         c.preview = "Bạn: " + text;
         c.updatedAt = Math.max(c.updatedAt, m.createdAt);
-        net.send(Packet.of(Protocol.SEND_MSG).put("clientMsgId", cid).put("conversationId", convId)
-                .put("msgType", Protocol.MSG_TEXT).put("content", text));
+        Packet sp = Packet.of(Protocol.SEND_MSG).put("clientMsgId", cid).put("conversationId", convId)
+                .put("msgType", Protocol.MSG_TEXT).put("content", text);
+        if (replyTo > 0) sp.put("replyToMsgId", replyTo);
+        net.send(sp);
         ui.onConvChanged(convId);
         ui.onConvListChanged();
     }
@@ -394,7 +411,10 @@ public final class ClientCore {
             ex = in;
             c.addedCount = 1;
             c.changeKind = ConvModel.KIND_APPEND;
-            if (in.senderId != myId && !"SYSTEM".equals(in.type) && !visible(c)) c.unread++;
+            if (in.senderId != myId && !"SYSTEM".equals(in.type) && !visible(c)) {
+                c.unread++;
+                if (!in.recalled) ui.onIncoming(c, in);
+            }
         } else {
             c.changeKind = ConvModel.KIND_REFRESH;
         }
@@ -657,13 +677,15 @@ public final class ClientCore {
     // ===================================================================== File / Image / Video / Sound (TV3)
     public static String typeOf(File f) {
         String n = f.getName().toLowerCase();
-        if (n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png")) return Protocol.MSG_IMAGE;
-        if (n.endsWith(".mp4")) return Protocol.MSG_VIDEO;
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".gif") || n.endsWith(".bmp")) return Protocol.MSG_IMAGE;
+        if (n.endsWith(".mp4") || n.endsWith(".m4v")) return Protocol.MSG_VIDEO;
         if (n.endsWith(".wav")) return Protocol.MSG_SOUND;
         return Protocol.MSG_FILE;
     }
 
-    public void sendMedia(int convId, File f, String msgType, int durationSec) {
+    public void sendMedia(int convId, File f, String msgType, int durationSec) { sendMedia(convId, f, msgType, durationSec, 0); }
+
+    public void sendMedia(int convId, File f, String msgType, int durationSec, long replyTo) {
         ConvModel c = convs.get(convId);
         if (c == null) return;
         if (f.length() <= 0 || f.length() > Protocol.MAX_FILE_BYTES) {
@@ -677,6 +699,7 @@ public final class ClientCore {
         m.senderName = myName;
         m.type = msgType;
         m.content = f.getName();
+        m.replyTo = replyTo;
         m.createdAt = System.currentTimeMillis();
         m.localFile = f;
         m.progress = 0;
@@ -702,6 +725,7 @@ public final class ClientCore {
                     Packet init = Packet.of(Protocol.FILE_INIT).put("clientMsgId", m.clientMsgId).put("conversationId", convId)
                             .put("msgType", msgType).put("fileName", f.getName()).put("fileSize", f.length()).put("md5", md5);
                     if (durationSec > 0) init.put("durationSec", durationSec);
+                    if (replyTo > 0) init.put("replyToMsgId", replyTo);
                     net.send(init);
                 });
             } catch (Exception e) {

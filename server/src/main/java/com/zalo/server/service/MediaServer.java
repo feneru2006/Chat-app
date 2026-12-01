@@ -192,7 +192,9 @@ public final class MediaServer {
         String n = t.fileName.toLowerCase();
         if (n.endsWith(".png")) return "image/png";
         if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
-        if (n.endsWith(".mp4")) return "video/mp4";
+        if (n.endsWith(".gif")) return "image/gif";
+        if (n.endsWith(".bmp")) return "image/bmp";
+        if (n.endsWith(".mp4") || n.endsWith(".m4v")) return "video/mp4";
         if (n.endsWith(".wav")) return "audio/wav";
         return "application/octet-stream";
     }

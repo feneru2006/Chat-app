@@ -119,8 +119,9 @@ public final class MediaService {
     private static boolean isValidExtension(String msgType, String fileName) {
     String lower = fileName.toLowerCase();
     return switch (msgType) {
-        case Protocol.MSG_IMAGE -> lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png");
-        case Protocol.MSG_VIDEO -> lower.endsWith(".mp4");
+        case Protocol.MSG_IMAGE -> lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")
+                || lower.endsWith(".gif") || lower.endsWith(".bmp");
+        case Protocol.MSG_VIDEO -> lower.endsWith(".mp4") || lower.endsWith(".m4v");
         case Protocol.MSG_SOUND -> lower.endsWith(".wav");
         case Protocol.MSG_FILE  -> true; // FILE chấp nhận mọi định dạng
         default -> false;

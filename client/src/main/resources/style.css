@@ -1,0 +1,95 @@
+/* Giao diện kiểu Zalo: bo tròn, xanh #0068ff, nền xám nhạt */
+.root {
+    -fx-font-family: "Segoe UI", "Roboto", "Arial";
+    -fx-accent: #0068ff;
+    -fx-focus-color: #0068ff;
+    -fx-faint-focus-color: transparent;
+}
+
+/* ---------- Nút ---------- */
+.button {
+    -fx-background-color: #e9edf2;
+    -fx-background-radius: 18;
+    -fx-text-fill: #081c36;
+    -fx-padding: 6 16 6 16;
+    -fx-cursor: hand;
+}
+.button:hover { -fx-background-color: #dbe1e8; }
+.button:pressed { -fx-background-color: #cfd6df; }
+.button:disabled { -fx-opacity: 0.5; }
+.button:default, .button.primary { -fx-background-color: #0068ff; -fx-text-fill: white; }
+.button:default:hover, .button.primary:hover { -fx-background-color: #0057d9; }
+.button.danger { -fx-background-color: #e5484d; -fx-text-fill: white; }
+.button.danger:hover { -fx-background-color: #cf3a3f; }
+
+.icon-btn {
+    -fx-background-color: white;
+    -fx-background-radius: 50;
+    -fx-border-color: #dfe3e8;
+    -fx-border-radius: 50;
+    -fx-min-width: 26; -fx-min-height: 26; -fx-max-width: 26; -fx-max-height: 26;
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.14), 4, 0, 0, 1);
+}
+.icon-btn:hover { -fx-background-color: #eef3ff; }
+.icon-btn-dark {
+    -fx-background-color: rgba(255,255,255,0.14);
+    -fx-background-radius: 50;
+    -fx-min-width: 32; -fx-min-height: 32; -fx-max-width: 32; -fx-max-height: 32;
+    -fx-padding: 0;
+}
+.icon-btn-dark:hover { -fx-background-color: rgba(255,255,255,0.28); }
+.dark-btn { -fx-background-color: rgba(255,255,255,0.14); -fx-text-fill: white; -fx-background-radius: 16; -fx-padding: 5 12 5 12; }
+.dark-btn:hover { -fx-background-color: rgba(255,255,255,0.28); }
+
+/* ---------- Ô nhập ---------- */
+.text-field, .password-field {
+    -fx-background-color: #f1f3f6;
+    -fx-background-radius: 18;
+    -fx-border-color: transparent;
+    -fx-border-radius: 18;
+    -fx-padding: 8 14 8 14;
+}
+.text-field:focused, .password-field:focused { -fx-background-color: white; -fx-border-color: #0068ff; }
+
+/* ---------- Menu chuột phải / bảng chức năng ---------- */
+.context-menu {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #e3e6ea;
+    -fx-border-radius: 14;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.22), 16, 0, 0, 4);
+}
+.context-menu .menu-item { -fx-background-radius: 9; -fx-padding: 8 16 8 12; }
+.context-menu .menu-item .label { -fx-text-fill: #081c36; -fx-font-size: 13px; }
+.context-menu .menu-item:focused { -fx-background-color: #e8f0fe; }
+.context-menu .menu-item:focused .label { -fx-text-fill: #081c36; }
+.context-menu .menu-item.danger-item .label { -fx-text-fill: #d13438; }
+.context-menu .menu-item.danger-item:focused { -fx-background-color: #fdecec; }
+.context-menu .menu-item.danger-item:focused .label { -fx-text-fill: #d13438; }
+.context-menu .separator { -fx-padding: 3 6 3 6; }
+.context-menu .separator .line { -fx-border-color: #eceef1; -fx-border-width: 1 0 0 0; }
+
+/* ---------- Danh sách ---------- */
+.list-view { -fx-background-color: white; -fx-background-insets: 0; -fx-padding: 0; }
+.list-view:focused { -fx-background-color: white; }
+.list-cell { -fx-background-color: transparent; -fx-padding: 0; }
+.list-cell:filled:hover { -fx-background-color: #f3f5f8; }
+.list-cell:filled:selected, .list-cell:filled:selected:focused { -fx-background-color: #e5efff; }
+.chat-list { -fx-background-color: #eaedf0; }
+.chat-list:focused { -fx-background-color: #eaedf0; }
+.chat-list .list-cell:filled:hover, .chat-list .list-cell:filled:selected, .chat-list .list-cell:filled:selected:focused { -fx-background-color: transparent; }
+.scroll-bar:vertical { -fx-background-color: transparent; -fx-pref-width: 9; }
+.scroll-bar .thumb { -fx-background-color: #c5ccd4; -fx-background-radius: 6; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-pref-height: 0; }
+
+/* ---------- Hộp thoại ---------- */
+.dialog-pane { -fx-background-color: white; -fx-font-size: 13px; }
+.dialog-pane .header-panel { -fx-background-color: white; -fx-padding: 16 20 0 20; }
+.dialog-pane .header-panel .label { -fx-font-size: 16px; -fx-font-weight: bold; }
+.dialog-pane > .content.label { -fx-padding: 8 20 16 20; }
+.dialog-pane > .button-bar > .container { -fx-padding: 0 14 14 14; }
+
+.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: white; }
+.tooltip { -fx-background-radius: 8; -fx-font-size: 12px; }

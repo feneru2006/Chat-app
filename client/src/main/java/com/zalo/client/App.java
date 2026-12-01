@@ -1,6 +1,8 @@
 package com.zalo.client;
 
 import com.zalo.client.core.ClientCore;
+import com.zalo.client.core.ConvModel;
+import com.zalo.client.core.MsgModel;
 import com.zalo.client.net.NetworkService;
 import com.zalo.client.ui.LoginView;
 import com.zalo.client.ui.MainView;
@@ -25,15 +27,40 @@ public class App extends Application implements ClientCore.Ui {
     private ClientCore core;
     private LoginView login;
     private MainView main;
+    private java.awt.TrayIcon tray;
+    private int trayConvId = -1;
 
     @Override
     public void start(Stage s) {
         stage = s;
+        // Áp stylesheet Zalo (bo tròn...) cho MỌI cửa sổ/menu/hộp thoại, kể cả cái mở sau này
+        String css = App.class.getResource("/style.css").toExternalForm();
+        javafx.stage.Window.getWindows().addListener((javafx.collections.ListChangeListener<javafx.stage.Window>) ch -> {
+            while (ch.next()) {
+                if (!ch.wasAdded()) continue;
+                for (javafx.stage.Window w : ch.getAddedSubList()) {
+                    Runnable add = () -> {
+                        if (w.getScene() != null && !w.getScene().getStylesheets().contains(css)) w.getScene().getStylesheets().add(css);
+                    };
+                    add.run();
+                    w.sceneProperty().addListener((o, a, b) -> add.run());
+                }
+            }
+        });
         cfg = Config.load(System.getProperty("client.config", "client.properties"));
         core = new ClientCore(cfg, this);
         stage.setTitle("Zalo - Lập trình ứng dụng mạng");
-        stage.focusedProperty().addListener((o, a, focused) -> core.onFocusChanged(focused));
+        stage.focusedProperty().addListener((o, a, focused) -> {
+            core.onFocusChanged(focused);
+            updateTitle();
+        });
+        initTray();
         stage.setOnCloseRequest(e -> {
+            if (main != null && !com.zalo.client.ui.Confirm.ask(stage, "Thoát ứng dụng", "Bạn có chắc chắn muốn thoát? Bạn sẽ ngừng nhận tin nhắn mới.", "Thoát")) {
+                e.consume();
+                return;
+            }
+            if (tray != null) java.awt.SystemTray.getSystemTray().remove(tray);
             core.shutdown();
             Platform.exit();
             System.exit(0);
@@ -105,7 +132,10 @@ public class App extends Application implements ClientCore.Ui {
         a.show();
     }
 
-    @Override public void onConvListChanged() { if (main != null) main.refreshList(); }
+    @Override public void onConvListChanged() {
+        if (main != null) main.refreshList();
+        updateTitle();
+    }
     @Override public void onConvChanged(int id) { if (main != null) main.convChanged(id); }
     @Override public void onTyping(int id) { if (main != null) main.convChanged(id); }
     @Override public void onOpenConversation(int id) { if (main != null) main.openConversation(id); }
@@ -114,6 +144,60 @@ public class App extends Application implements ClientCore.Ui {
     @Override
     public void onToast(String msg) {
         if (main != null) main.toast(msg);
+    }
+
+    // ------------------------------------------------------------------ Thông báo tin nhắn mới
+    /** Tiêu đề cửa sổ hiện "(n)" = tổng số tin chưa đọc. */
+    private void updateTitle() {
+        if (main == null) return;
+        int unread = 0;
+        for (ConvModel c : core.convs.values()) unread += c.unread;
+        stage.setTitle((unread > 0 ? "(" + unread + ") " : "") + "Zalo - " + core.myName);
+    }
+
+    private void initTray() {
+        System.setProperty("java.awt.headless", "false");
+        java.awt.EventQueue.invokeLater(() -> {
+            try {
+                if (!java.awt.SystemTray.isSupported()) return;
+                java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                java.awt.Graphics2D g = img.createGraphics();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(new java.awt.Color(0, 104, 255));
+                g.fillOval(0, 0, 16, 16);
+                g.setColor(java.awt.Color.WHITE);
+                g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 11));
+                g.drawString("Z", 4, 12);
+                g.dispose();
+                tray = new java.awt.TrayIcon(img, "Zalo");
+                tray.setImageAutoSize(true);
+                tray.addActionListener(e -> Platform.runLater(() -> {      // bấm vào thông báo: mở lại cửa sổ + hội thoại
+                    stage.setIconified(false);
+                    stage.show();
+                    stage.toFront();
+                    stage.requestFocus();
+                    if (main != null && trayConvId > 0) main.openConversation(trayConvId);
+                }));
+                java.awt.SystemTray.getSystemTray().add(tray);
+            } catch (Throwable t) {
+                tray = null;                                               // không có khay hệ thống: vẫn có toast + tiếng bíp
+            }
+        });
+    }
+
+    /** Có tin mới mà người dùng chưa đang xem: toast trong app; nếu cửa sổ không focus thì thêm popup hệ thống + tiếng bíp. */
+    @Override
+    public void onIncoming(ConvModel c, MsgModel m) {
+        String title = c.title(core.myId);
+        String body = (c.isGroup() && m.senderName != null && !m.senderName.isEmpty() ? m.senderName + ": " : "") + m.preview();
+        if (body.length() > 100) body = body.substring(0, 100) + "...";
+        if (main != null) main.toast("💬 " + title + ": " + body);
+        try { java.awt.Toolkit.getDefaultToolkit().beep(); } catch (Throwable ignored) { }
+        if (!stage.isFocused() && tray != null) {
+            trayConvId = c.id;
+            final String b = body;
+            java.awt.EventQueue.invokeLater(() -> tray.displayMessage(title, b, java.awt.TrayIcon.MessageType.NONE));
+        }
     }
 
     public static void main(String[] args) {

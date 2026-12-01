@@ -226,9 +226,18 @@ final class Dialogs {
         });
         remove.setOnAction(e -> {
             ConvModel.Member m = members.getSelectionModel().getSelectedItem();
-            if (m != null && m.userId != core.myId) { core.groupRemove(c.id, m.userId); st.close(); }
+            if (m != null && m.userId != core.myId
+                    && Confirm.ask(st, "Xóa thành viên", "Xóa \"" + m.displayName + "\" khỏi nhóm?", "Xóa khỏi nhóm")) {
+                core.groupRemove(c.id, m.userId);
+                st.close();
+            }
         });
-        leave.setOnAction(e -> { core.groupLeave(c.id); st.close(); });
+        leave.setOnAction(e -> {
+            if (Confirm.ask(st, "Rời nhóm", "Bạn sẽ rời khỏi nhóm \"" + c.title(core.myId) + "\". Bạn có chắc chắn?", "Rời nhóm")) {
+                core.groupLeave(c.id);
+                st.close();
+            }
+        });
 
         HBox btns = new HBox(6, rename, add, remove, leave);
         VBox box = new VBox(8, new Label(c.members.size() + " thành viên"), members, btns);

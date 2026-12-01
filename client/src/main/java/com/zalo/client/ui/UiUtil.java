@@ -66,6 +66,17 @@ public final class UiUtil {
         return "Hoạt động " + (s / 86400) + " ngày trước";
     }
 
+    /** Nhãn thời gian ngắn cho danh sách hội thoại: "Vừa xong", "5 phút", "3 giờ", "2 ngày", hoặc dd/MM. */
+    public static String shortAgo(long ms) {
+        if (ms <= 0) return "";
+        long s = Math.max(0, (System.currentTimeMillis() - ms) / 1000);
+        if (s < 60) return "Vừa xong";
+        if (s < 3600) return (s / 60) + " phút";
+        if (s < 86400) return (s / 3600) + " giờ";
+        if (s < 7 * 86400) return (s / 86400) + " ngày";
+        return DateTimeFormatter.ofPattern("dd/MM").format(Instant.ofEpochMilli(ms).atZone(VN));
+    }
+
     public static String duration(int sec) {
         return (sec / 60) + ":" + String.format("%02d", sec % 60);
     }

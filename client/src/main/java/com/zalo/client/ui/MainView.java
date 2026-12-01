@@ -51,8 +51,10 @@ public final class MainView extends BorderPane {
 
         Label me = new Label(core.myName);
         me.setStyle("-fx-font-weight:bold;-fx-font-size:15px;");
-        Button contacts = new Button("🔍 Danh bạ");
-        Button newGroup = new Button("👥 Nhóm mới");
+        Button contacts = new Button("Danh bạ");
+        contacts.setGraphic(Emoji.icon("🔍", 16));
+        Button newGroup = new Button("Nhóm mới");
+        newGroup.setGraphic(Emoji.icon("👥", 16));
         contacts.setOnAction(e -> Dialogs.contacts(core, this));
         newGroup.setOnAction(e -> Dialogs.createGroup(core, this));
         HBox buttons = new HBox(6, contacts, newGroup);
@@ -85,6 +87,10 @@ public final class MainView extends BorderPane {
         setLeft(left);
         setCenter(centerWrap);
         refreshList();
+        javafx.animation.Timeline tick = new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(Duration.seconds(30), e -> list.refresh()));   // cập nhật "5 phút" định kỳ
+        tick.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        tick.play();
     }
 
     // ------------------------------------------------------------------ danh sách
@@ -163,21 +169,30 @@ public final class MainView extends BorderPane {
             }
             String title = c.title(core.myId);
             ConvModel.Member peer = c.isGroup() ? null : c.peer(core.myId);
-            Label name = new Label(title + (peer != null && peer.online ? "  🟢" : ""));
+            Label name = new Label(title);
+            if (peer != null && peer.online) name.setGraphic(Emoji.icon("🟢", 10));
+            name.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
             name.setStyle("-fx-font-weight:bold;");
-            Label prev = new Label(c.preview);
-            prev.setStyle("-fx-text-fill:#777;-fx-font-size:12px;");
-            prev.setMaxWidth(190);
-            VBox text = new VBox(2, name, prev);
+            String pv = c.preview == null ? "" : c.preview.replace('\n', ' ');
+            if (pv.length() > 32) pv = pv.substring(0, 32) + "...";
+            boolean unread = c.unread > 0;
+            VBox text = new VBox(2, name, Emoji.flow(pv, 12, 170,                          // emoji trong preview cũng có màu
+                    unread ? "-fx-fill:#111;-fx-font-weight:bold;" : "-fx-fill:#777;"));
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
             HBox row = new HBox(8, UiUtil.avatar(title, c.isGroup() ? c.id : (peer == null ? 0 : peer.userId), 20), text, sp);
             row.setAlignment(Pos.CENTER_LEFT);
-            if (c.unread > 0) {
-                Label badge = new Label(String.valueOf(c.unread));
-                badge.setStyle("-fx-background-color:#e53935;-fx-text-fill:white;-fx-background-radius:10;-fx-padding:1 7;-fx-font-size:11px;");
-                row.getChildren().add(badge);
+            // Cột phải: thời gian ngắn + huy hiệu SỐ TIN CHƯA ĐỌC (đỏ, tối đa 99+) như Zalo
+            Label when = new Label(UiUtil.shortAgo(c.updatedAt));
+            when.setStyle("-fx-font-size:11px;-fx-text-fill:" + (unread ? "#111;-fx-font-weight:bold;" : "#888;"));
+            VBox right = new VBox(4, when);
+            right.setAlignment(Pos.TOP_RIGHT);
+            if (unread) {
+                Label badge = new Label(c.unread > 99 ? "99+" : String.valueOf(c.unread));
+                badge.setStyle("-fx-background-color:#f26b6b;-fx-text-fill:white;-fx-background-radius:10;-fx-padding:1 7;-fx-font-size:11px;-fx-font-weight:bold;");
+                right.getChildren().add(badge);
             }
+            row.getChildren().add(right);
             setGraphic(row);
         }
     }
