@@ -108,7 +108,9 @@ public class App extends Application implements ClientCore.Ui {
     public void onAuth(boolean ok, String error) {
         if (ok) {
             main = new MainView(core);
-            stage.setScene(new Scene(main, 1000, 680));
+            stage.setScene(new Scene(main, 1360, 820));
+            stage.setMinWidth(1120);
+            stage.setMinHeight(700);
             stage.setTitle("Zalo - " + core.myName);
         } else {
             core.shutdown();
@@ -140,6 +142,9 @@ public class App extends Application implements ClientCore.Ui {
     @Override public void onTyping(int id) { if (main != null) main.convChanged(id); }
     @Override public void onOpenConversation(int id) { if (main != null) main.openConversation(id); }
     @Override public void onSocial(Packet p) { if (main != null) main.onSocial(p); }
+    @Override public void onPresence(int userId, boolean online, long lastSeen) {
+        if (main != null) main.updatePresence(userId, online, lastSeen);
+    }
 
     @Override
     public void onToast(String msg) {
@@ -191,9 +196,11 @@ public class App extends Application implements ClientCore.Ui {
         String title = c.title(core.myId);
         String body = (c.isGroup() && m.senderName != null && !m.senderName.isEmpty() ? m.senderName + ": " : "") + m.preview();
         if (body.length() > 100) body = body.substring(0, 100) + "...";
-        if (main != null) main.toast("💬 " + title + ": " + body);
-        try { java.awt.Toolkit.getDefaultToolkit().beep(); } catch (Throwable ignored) { }
-        if (!stage.isFocused() && tray != null) {
+        if (main != null && com.zalo.client.ui.AppPreferences.inAppNotifications()) main.toast("💬 " + title + ": " + body);
+        if (com.zalo.client.ui.AppPreferences.soundNotifications()) {
+            try { java.awt.Toolkit.getDefaultToolkit().beep(); } catch (Throwable ignored) { }
+        }
+        if (!stage.isFocused() && tray != null && com.zalo.client.ui.AppPreferences.desktopNotifications()) {
             trayConvId = c.id;
             final String b = body;
             java.awt.EventQueue.invokeLater(() -> tray.displayMessage(title, b, java.awt.TrayIcon.MessageType.NONE));

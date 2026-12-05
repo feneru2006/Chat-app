@@ -66,6 +66,7 @@ public final class ChatPane extends BorderPane {
     private final ListView<MsgModel> list = new ListView<>();
     private final Label title = new Label();
     private final Label sub = new Label();
+    private final StackPane headerAvatar = new StackPane();
     private final Button olderBtn = new Button("↑ Tải tin cũ hơn");
     private final TextField input = new TextField();
     private final EmojiPicker emoji;
@@ -92,8 +93,9 @@ public final class ChatPane extends BorderPane {
         sub.setStyle("-fx-text-fill:#777;-fx-font-size:12px;");
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
-        HBox head = new HBox(10, UiUtil.avatar(conv.title(core.myId), conv.isGroup() ? conv.id : conv.peer(core.myId).userId, 20),
-                new VBox(2, title, sub), sp, olderBtn);
+        headerAvatar.getChildren().setAll(UiUtil.avatar(conv.title(core.myId), conv.isGroup() ? conv.id : conv.peer(core.myId).userId,
+                20, conv.isGroup() ? AvatarStore.groupPath(conv.id) : AvatarStore.userPath(conv.peer(core.myId).userId)));
+        HBox head = new HBox(10, headerAvatar, new VBox(2, title, sub), sp, olderBtn);
         head.setAlignment(Pos.CENTER_LEFT);
         head.setPadding(new Insets(10));
         head.setStyle("-fx-background-color:white;-fx-border-color:#e3e6ea;-fx-border-width:0 0 1 0;");
@@ -196,6 +198,17 @@ public final class ChatPane extends BorderPane {
             case ConvModel.KIND_PREPEND -> { list.refresh(); int added = conv.addedCount; Platform.runLater(() -> list.scrollTo(Math.max(0, added))); }
             default -> list.refresh();
         }
+    }
+
+    public void refreshPresence() {
+        updateHeader();
+    }
+
+    public void refreshAvatar() {
+        int avatarId = conv.isGroup() ? conv.id : conv.peer(core.myId).userId;
+        String path = conv.isGroup() ? AvatarStore.groupPath(conv.id) : AvatarStore.userPath(avatarId);
+        headerAvatar.getChildren().setAll(UiUtil.avatar(conv.title(core.myId), avatarId, 20, path));
+        updateHeader();
     }
 
     private void updateHeader() {

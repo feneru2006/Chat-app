@@ -4,6 +4,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
@@ -38,6 +40,35 @@ public final class UiUtil {
 
     /** Avatar tròn chữ cái đầu, tô màu theo user_id. */
     public static Node avatar(String name, int userId, double radius) {
+        return avatar(name, userId, radius, null);
+    }
+
+    public static Node avatar(String name, int userId, double radius, String imagePath) {
+        if (imagePath != null && !imagePath.isBlank()) {
+            try {
+                java.io.File file = new java.io.File(imagePath);
+                if (file.isFile()) {
+                    Image image = new Image(file.toURI().toString(), radius * 2, radius * 2, true, true, false);
+                    if (!image.isError() && image.getWidth() > 0) {
+                        ImageView view = new ImageView(image);
+                        view.setFitWidth(radius * 2);
+                        view.setFitHeight(radius * 2);
+                        view.setPreserveRatio(false);
+                        view.setSmooth(true);
+                        view.setClip(new Circle(radius, radius, radius));
+                        Circle border = new Circle(radius);
+                        border.setFill(Color.TRANSPARENT);
+                        border.setStroke(Color.web("#ffffff"));
+                        border.setStrokeWidth(1.2);
+                        StackPane photo = new StackPane(view, border);
+                        photo.setAlignment(Pos.CENTER);
+                        photo.setMinSize(radius * 2, radius * 2);
+                        photo.setMaxSize(radius * 2, radius * 2);
+                        return photo;
+                    }
+                }
+            } catch (RuntimeException ignored) { }
+        }
         Circle c = new Circle(radius, userColor(userId));
         String ch = name == null || name.isBlank() ? "?" : name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase();
         Label l = new Label(ch);

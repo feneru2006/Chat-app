@@ -48,6 +48,7 @@ public final class ClientCore {
         void onSocial(Packet p);                     // SEARCH_RESULT, FRIEND_LIST_RESULT, FRIEND_REQUEST_IN, FRIEND_ACCEPTED
         /** Có tin mới từ người khác mà người dùng chưa đang xem (khác hội thoại hoặc cửa sổ không focus). */
         default void onIncoming(ConvModel c, MsgModel m) { }
+        default void onPresence(int userId, boolean online, long lastSeen) { }
     }
 
     private static final class Upload {
@@ -334,6 +335,7 @@ public final class ClientCore {
             ConvModel.Member m = c.member(userId);
             if (m != null) { m.online = online; if (lastSeen > 0) m.lastSeen = lastSeen; }
         }
+        ui.onPresence(userId, online, lastSeen);
         ui.onConvListChanged();
         for (ConvModel c : convs.values()) if (c.member(userId) != null) ui.onConvChanged(c.id);
         if (online && userId > myId) return;                    // phía lớn đợi phía nhỏ gọi
