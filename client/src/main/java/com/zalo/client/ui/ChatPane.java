@@ -359,12 +359,13 @@ public final class ChatPane extends BorderPane {
         if (mine) {
             if (!conv.isGroup() && !m.isMedia()) meta.append(m.viaP2P ? " • P2P" : " • Server");
             State st = core.stateOf(conv, m);
-            meta.append("  ").append(switch (st) {
-                case SENDING -> "🕓 Đang gửi";
-                case SENT -> "✓ Đã gửi";
-                case DELIVERED -> "✓✓ Đã nhận";
-                case READ -> "✓✓ Đã xem";
-            });
+            // Không dùng switch trên enum: javac sinh lớp phụ ChatPane$1, thiếu file này khi build dở => NoClassDefFoundError
+            String stText;
+            if (st == State.SENDING) stText = "🕓 Đang gửi";
+            else if (st == State.SENT) stText = "✓ Đã gửi";
+            else if (st == State.DELIVERED) stText = "✓✓ Đã nhận";
+            else stText = "✓✓ Đã xem";
+            meta.append("  ").append(stText);
         } else if (!conv.isGroup() && !m.isMedia() && m.viaP2P) {
             meta.append(" • P2P");
         }

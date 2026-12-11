@@ -16,7 +16,6 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
@@ -145,11 +144,40 @@ final class Dialogs {
         TextField name = new TextField();
         name.setPromptText("Tên nhóm");
         ListView<JsonObject> friends = new ListView<>();
-        friends.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        java.util.Set<Integer> picked = new java.util.LinkedHashSet<>();       // userId các bạn đã tick chọn
         friends.setCellFactory(v -> new ListCell<>() {
+            {
+                setStyle("-fx-background-color:transparent;-fx-cursor:hand;");   // bỏ màu xanh chọn mặc định, chỉ dùng ô tick
+                setOnMouseClicked(ev -> {                                        // nhấn 1 lần: chọn, nhấn lần nữa: bỏ chọn
+                    JsonObject o = getItem();
+                    if (isEmpty() || o == null) return;
+                    int id = o.get("userId").getAsInt();
+                    if (!picked.remove(id)) picked.add(id);
+                    friends.getSelectionModel().clearSelection();
+                    friends.refresh();
+                });
+            }
             @Override protected void updateItem(JsonObject o, boolean empty) {
                 super.updateItem(o, empty);
-                setText(empty || o == null ? null : o.get("displayName").getAsString() + " (@" + o.get("username").getAsString() + ")");
+                if (empty || o == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                boolean on = picked.contains(o.get("userId").getAsInt());
+                javafx.scene.shape.Circle ring = new javafx.scene.shape.Circle(10);
+                ring.setFill(on ? javafx.scene.paint.Color.web("#0068ff") : javafx.scene.paint.Color.WHITE);
+                ring.setStroke(on ? javafx.scene.paint.Color.web("#0068ff") : javafx.scene.paint.Color.web("#b0b7c3"));
+                ring.setStrokeWidth(1.5);
+                javafx.scene.layout.StackPane box = new javafx.scene.layout.StackPane(ring);
+                if (on) {
+                    Label tick = new Label("✓");
+                    tick.setStyle("-fx-text-fill:white;-fx-font-size:13px;-fx-font-weight:bold;");
+                    box.getChildren().add(tick);
+                }
+                setText(o.get("displayName").getAsString() + " (@" + o.get("username").getAsString() + ")");
+                setGraphic(box);
+                setGraphicTextGap(10);
             }
         });
         for (JsonElement e : main.friends) friends.getItems().add(e.getAsJsonObject());
@@ -160,11 +188,10 @@ final class Dialogs {
             }
         };
         st.setOnHidden(e -> main.socialSink = null);
-        Label hint = new Label("Chọn bạn bè (giữ Ctrl để chọn nhiều):");
+        Label hint = new Label("Chọn bạn bè (nhấn để chọn, nhấn lại để bỏ chọn):");
         Button create = new Button("Tạo nhóm");
         create.setOnAction(e -> {
-            List<Integer> ids = new ArrayList<>();
-            for (JsonObject o : friends.getSelectionModel().getSelectedItems()) ids.add(o.get("userId").getAsInt());
+            List<Integer> ids = new ArrayList<>(picked);
             if (name.getText().isBlank() || ids.isEmpty()) {
                 hint.setText("Cần nhập tên nhóm và chọn ít nhất 1 người bạn!");
                 return;

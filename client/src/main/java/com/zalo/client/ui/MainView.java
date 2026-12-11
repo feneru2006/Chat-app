@@ -62,7 +62,6 @@ public final class MainView extends BorderPane {
     private final Label infoHeading = new Label("Thông tin hội thoại");
     private final VBox sidebar = new VBox();
     private final StackPane navProfileAvatar = new StackPane();
-    private final StackPane ownStoryAvatar = new StackPane();
     private final Button allTab = new Button("Tất cả");
     private final Button groupTab = new Button("Nhóm");
     private boolean suppress;
@@ -127,12 +126,11 @@ public final class MainView extends BorderPane {
         Button chats = navButton("💬", "Tin nhắn", true, () -> setActiveNav("CHAT"));
         Button contacts = navButton("👥", "Danh bạ", false, () -> Dialogs.contacts(core, this));
         Button groups = navButton("▦", "Tạo nhóm", false, () -> Dialogs.createGroup(core, this));
-        Button files = navButton("📁", "Tệp đã gửi", false, () -> toast("Mục tệp sẽ được hoàn thiện sau."));
         Button settings = navButton("⚙", "Cài đặt", false, this::openSettings);
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
-        rail.getChildren().addAll(navProfileAvatar, new Separator(), chats, contacts, groups, files, spacer, settings);
+        rail.getChildren().addAll(navProfileAvatar, new Separator(), chats, contacts, groups, spacer, settings);
         return rail;
     }
 
@@ -152,11 +150,6 @@ public final class MainView extends BorderPane {
 
     private void refreshAvatarViews() {
         navProfileAvatar.getChildren().setAll(UiUtil.avatar(core.myName, core.myId, 19, AvatarStore.userPath(core.myId)));
-        ownStoryAvatar.getChildren().setAll(UiUtil.avatar(core.myName, core.myId, 23, AvatarStore.userPath(core.myId)));
-        Label plus = new Label("+");
-        plus.getStyleClass().add("story-add-badge");
-        StackPane.setAlignment(plus, Pos.BOTTOM_RIGHT);
-        ownStoryAvatar.getChildren().add(plus);
         list.refresh();
         refreshOnlinePeople();
         updateInfoPanel();
@@ -193,7 +186,6 @@ public final class MainView extends BorderPane {
         HBox.setHgrow(search, Priority.ALWAYS);
         searchRow.setPadding(new Insets(0, 16, 10, 16));
 
-        VBox stories = buildStoriesPanel();
         VBox online = buildOnlinePanel();
 
         allTab.getStyleClass().add("filter-tab");
@@ -220,57 +212,7 @@ public final class MainView extends BorderPane {
 
         list.setPlaceholder(new Label("Chưa có hội thoại"));
         VBox.setVgrow(list, Priority.ALWAYS);
-        sidebar.getChildren().addAll(top, searchRow, stories, online, new Separator(), tabs, list);
-    }
-
-    private VBox buildStoriesPanel() {
-        VBox box = new VBox(8);
-        box.getStyleClass().add("sidebar-section");
-        HBox titleRow = new HBox(6);
-        Label title = new Label("Tin");
-        title.getStyleClass().add("section-title");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label note = new Label("Stories");
-        note.getStyleClass().add("muted-caption");
-        titleRow.getChildren().addAll(title, spacer, note);
-
-        HBox storyRow = new HBox(12);
-        storyRow.setAlignment(Pos.CENTER_LEFT);
-        VBox ownStory = new VBox(5);
-        ownStory.setAlignment(Pos.CENTER);
-        ownStoryAvatar.getChildren().setAll(UiUtil.avatar(core.myName, core.myId, 23, AvatarStore.userPath(core.myId)));
-        ownStoryAvatar.getStyleClass().add("story-ring-own");
-        Label plus = new Label("+");
-        plus.getStyleClass().add("story-add-badge");
-        StackPane.setAlignment(plus, Pos.BOTTOM_RIGHT);
-        ownStoryAvatar.getChildren().add(plus);
-        Label ownLabel = new Label("Tin của bạn");
-        ownLabel.getStyleClass().add("story-name");
-        ownStory.getChildren().addAll(ownStoryAvatar, ownLabel);
-        ownStory.setOnMouseClicked(e -> toast("Đăng tin sẽ được kết nối sau khi nhóm bổ sung Stories API."));
-        ownStory.setCursor(javafx.scene.Cursor.HAND);
-
-        VBox emptyStory = new VBox(5);
-        emptyStory.setAlignment(Pos.CENTER);
-        StackPane emptyAvatar = new StackPane();
-        Circle ring = new Circle(23, Color.web("#f3f5f8"));
-        ring.setStroke(Color.web("#d9dee7"));
-        ring.setStrokeWidth(1.5);
-        Label dots = new Label("···");
-        dots.getStyleClass().add("story-empty-icon");
-        emptyAvatar.getChildren().addAll(ring, dots);
-        Label emptyLabel = new Label("Tin bạn bè");
-        emptyLabel.getStyleClass().add("story-name");
-        emptyStory.getChildren().addAll(emptyAvatar, emptyLabel);
-        emptyStory.setOnMouseClicked(e -> toast("Chức năng xem Tin chưa có dữ liệu từ Server."));
-        emptyStory.setCursor(javafx.scene.Cursor.HAND);
-
-        
-        storyRow.getChildren().addAll(ownStory, emptyStory);
-        box.getChildren().addAll(titleRow, storyRow);
-        box.setPadding(new Insets(5, 16, 10, 16));
-        return box;
+        sidebar.getChildren().addAll(top, searchRow, online, new Separator(), tabs, list);
     }
 
     private VBox buildOnlinePanel() {
@@ -396,19 +338,16 @@ public final class MainView extends BorderPane {
     }
 
     public void setConnState(NetworkService.State s, String detail) {
-        switch (s) {
-            case ONLINE -> {
-                conn.setText("● Đã kết nối");
-                conn.setStyle("-fx-text-fill:#16864a;");
-            }
-            case RECONNECTING, CONNECTING -> {
-                conn.setText("○ Đang kết nối lại...");
-                conn.setStyle("-fx-text-fill:#d97706;");
-            }
-            default -> {
-                conn.setText("○ Mất kết nối");
-                conn.setStyle("-fx-text-fill:#d33;");
-            }
+        // Không dùng switch trên enum: javac sinh lớp phụ MainView$1, thiếu file này khi build dở => NoClassDefFoundError
+        if (s == NetworkService.State.ONLINE) {
+            conn.setText("● Đã kết nối");
+            conn.setStyle("-fx-text-fill:#16864a;");
+        } else if (s == NetworkService.State.RECONNECTING || s == NetworkService.State.CONNECTING) {
+            conn.setText("○ Đang kết nối lại...");
+            conn.setStyle("-fx-text-fill:#d97706;");
+        } else {
+            conn.setText("○ Mất kết nối");
+            conn.setStyle("-fx-text-fill:#d33;");
         }
     }
 
